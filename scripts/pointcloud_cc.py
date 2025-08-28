@@ -68,7 +68,7 @@ def main(
     # Add point cloud to environment
     r_min = 0.006
     r_max = 0.105
-    POINT_RADIUS = 0.001
+    POINT_RADIUS = 0.025
     build_time = env.add_pointcloud(filtered_pts, r_min, r_max, POINT_RADIUS)
     sim.draw_pointcloud(filtered_pts)
 
@@ -79,20 +79,41 @@ def main(
     # Config[9]: pan
     # Config[10]: tilt
 
-    test = [2, 2, 0.4, 0.4, 0., 0., 0., 0., 0., 0., 0., 0., 0.]
-    sim.set_joint_positions(test)
-    print("Validate at Test 1: ", vamp.stretch.validate(test, env))
-    pybullet_keyboard_interrupt()
+    # Sample random robot configurations for the ()
 
-    test = [3.3, -1.3, 1.4, 0.4, 0., 0., 0., 0., 0., 0., 0., 0., 0.]
-    sim.set_joint_positions(test)
-    print("Validate at Test 2: ", vamp.stretch.validate(test, env))
-    pybullet_keyboard_interrupt()
+    # test = [2, 2, 0.4, 0.4, 0., 0., 0., 0., 0., 0., 0., 0., 0.]
+    # sim.set_joint_positions(test)
+    # print("Validate at Test 1: ", vamp.stretch.validate(test, env))
+    # pybullet_keyboard_interrupt()
 
-    test = [-1.5, -1.5, 0.4, 0.4, 0., 0., 0., 0., 0., 0., 0., 0., 0.]
-    sim.set_joint_positions(test)
-    print("Validate at Test 2: ", vamp.stretch.validate(test, env))
-    pybullet_keyboard_interrupt()
+    # test = [3.3, -1.3, 1.4, 0.4, 0., 0., 0., 0., 0., 0., 0., 0., 0.]
+    # sim.set_joint_positions(test)
+    # print("Validate at Test 2: ", vamp.stretch.validate(test, env))
+    # pybullet_keyboard_interrupt()
+
+    # test = [-1.5, -1.5, 0.4, 0.4, 0., 0., 0., 0., 0., 0., 0., 0., 0.]
+    # sim.set_joint_positions(test)
+    # print("Validate at Test 2: ", vamp.stretch.validate(test, env))
+    # pybullet_keyboard_interrupt()
+
+    # base config
+    c = [2, 2, 0.4, 0.4, 0., 0., 0., 0., 0., 0., 0., 0., 0.]
+    # ranges
+    x_min, x_max = -4.4, 5.5
+    y_min, y_max = -4.0, 3.9
+    theta_min, theta_max = -np.pi, np.pi
+    pan_min, pan_max = -3.9, 1.5
+    tilt_min, tilt_max = -1.53, 0.79
+    while True:
+        c[0] = np.random.uniform(x_min, x_max)       # x
+        c[1] = np.random.uniform(y_min, y_max)       # y
+        c[2] = np.random.uniform(theta_min, theta_max)  # theta
+        c[9] = np.random.uniform(pan_min, pan_max)      # camera pan
+        c[10] = np.random.uniform(tilt_min, tilt_max)   # camera tilt
+        sim.set_joint_positions(c)
+        validate = vamp.stretch.validate(c, env)
+        print("Validate: ", validate)
+        pybullet_keyboard_interrupt()
 
 
     # # Benchmarking for the speed purpose
