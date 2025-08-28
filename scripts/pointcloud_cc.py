@@ -5,22 +5,18 @@ import copy
 import vamp
 import time
 import open3d as o3d
+import pybullet as pb
 from pathlib import Path
 from fire import Fire
 from vamp import pybullet_interface as vpb
 
 
-def remove_floor_and_ceiling(pts, margin=0.05):
-    # Compute z range
-    zmin, zmax = pts[:, 2].min(), pts[:, 2].max()
-
-    # Keep only points between (zmin+margin, zmax-margin)
-    mask = (pts[:, 2] > zmin + margin) & (pts[:, 2] < zmax - margin)
-    filtered_pts = pts[mask]
-
-    # Build a new point cloud
-    filtered_pcd = o3d.geometry.PointCloud(o3d.utility.Vector3dVector(filtered_pts))
-    return filtered_pcd
+def pybullet_keyboard_interrupt():
+    while True:
+        keys = pb.getKeyboardEvents()
+        if ord(' ') in keys and keys[ord(' ')] & pb.KEY_WAS_TRIGGERED:
+            break
+        time.sleep(0.01)  # small sleep to avoid busy-waiting
 
 def main(
     variation: float = 0.01,
@@ -47,12 +43,18 @@ def main(
     env = vamp.Environment()
 
     # Load the point cloud from a pcd file
-    pcd_file = "pointcloud/khronos-sample.pcd"
+    pcd_file = "pointcloud/isaacsimenv.pcd"
     pcd = o3d.io.read_point_cloud(pcd_file)
     pts = np.asarray(pcd.points, dtype=np.float32)
+    # Normalize the z so that the min of z is 0
+    pts[:, 2] -= pts[:, 2].min()
+    # Print max and min of x, y, z
+    print(f"Max x: {pts[:, 0].max()}, Min x: {pts[:, 0].min()}")
+    print(f"Max y: {pts[:, 1].max()}, Min y: {pts[:, 1].min()}")
+    print(f"Max z: {pts[:, 2].max()}, Min z: {pts[:, 2].min()}")
 
     # Remove the floor and ceiling
-    q_low, q_high = 0.3, 0.3
+    q_low, q_high = 0.5, 0.0
     z = pts[:, 2]
     filtered_pts = pts[(z > np.quantile(z, q_low)) & (z < np.quantile(z, 1 - q_high))].astype(np.float32, copy=False)
     cx, cy = float(filtered_pts[:, 0].mean()), float(filtered_pts[:, 1].mean())
@@ -80,16 +82,18 @@ def main(
     test = [2, 2, 0.4, 0.4, 0., 0., 0., 0., 0., 0., 0., 0., 0.]
     sim.set_joint_positions(test)
     print("Validate at Test 1: ", vamp.stretch.validate(test, env))
-    time.sleep(5)
-    test = [6, 4, 1.4, 0.4, 0., 0., 0., 0., 0., 0., 0., 0., 0.]
+    pybullet_keyboard_interrupt()
+
+    test = [3.3, -1.3, 1.4, 0.4, 0., 0., 0., 0., 0., 0., 0., 0., 0.]
     sim.set_joint_positions(test)
     print("Validate at Test 2: ", vamp.stretch.validate(test, env))
-    time.sleep(10)
-    test = [-7, -7, 2.1, 0.4, 0., 0., 0., 0., 0., 0., 0., 0., 0.]
+    pybullet_keyboard_interrupt()
+
+    test = [-1.5, -1.5, 0.4, 0.4, 0., 0., 0., 0., 0., 0., 0., 0., 0.]
     sim.set_joint_positions(test)
     print("Validate at Test 2: ", vamp.stretch.validate(test, env))
-    # Hold on the pybullet window
-    time.sleep(100)
+    pybullet_keyboard_interrupt()
+
 
     # # Benchmarking for the speed purpose
     # # Get the number of points
